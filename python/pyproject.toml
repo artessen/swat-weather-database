@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swat-weather-db"
-version = "1.0.0"
+version = "1.1.0"
 description = "SWAT Weather Database: store daily weather data, write ArcSWAT input files and compute SWAT WGEN statistics (Python port of the MS Access tool)"
 license = {text = "MIT"}
 authors = [{name = "Arthur Hrast Essenfelder"}]

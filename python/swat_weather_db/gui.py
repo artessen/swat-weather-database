@@ -9,7 +9,7 @@ import webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from . import __version__
+from . import __version__, swatplus
 from .arcswat import write_arcswat
 from .database import VARIABLES, WeatherDatabase
 from .wgen import compute_wgen, write_wgen
@@ -22,6 +22,10 @@ DOCS = {
         "https://swat.tamu.edu/media/69296/swat-io-documentation-2012.pdf",
     "SWAT 2009 Theoretical Documentation":
         "https://swat.tamu.edu/media/99192/swat2009-theory.pdf",
+    "SWAT+ Editor documentation (weather and weather generator import)":
+        "https://swat-model.github.io/swatplus-editor-documentation/",
+    "SWAT+ input documentation (climate files)":
+        "https://swatplus.gitbook.io/io-docs/introduction-1/climate/weather-wgn.cli",
     "SWAT documentation page (ArcSWAT, SWAT+ and more)":
         "https://swat.tamu.edu/docs/",
     "SWAT Weather Database Tool, 2017 International SWAT Conference":
@@ -118,7 +122,7 @@ class HomeWindow(Window):
         grid.pack(expand=True)
         buttons = (("Manage Stations Database", StationsWindow),
                    ("Manage Weather Database", WeatherWindow),
-                   ("ArcSWAT Input .txt Weather Files", ArcSWATWindow),
+                   ("Weather Input Files (ArcSWAT / SWAT+)", ArcSWATWindow),
                    ("SWAT WGEN Statistics", WGENWindow),
                    ("Help", HelpWindow))
         for k, (txt, cls) in enumerate(buttons):
@@ -301,47 +305,78 @@ class WeatherWindow(_DataWindow):
         ttk.Button(win, text="OK", command=ok).pack(pady=8)
 
 
+TARGETS = ("ArcSWAT 2012", "ArcSWAT 2009", "SWAT+")
+WGEN_TARGETS = {"SWAT 2012 WGEN table (ArcSWAT)": "swat2012",
+                "SWAT+ Editor, one CSV file": "one_csv",
+                "SWAT+ Editor, two CSV files": "two_csv",
+                "SWAT+ weather-wgn.cli (text input)": "cli"}
+
+
+def _folder_row(frame, row, var):
+    ttk.Label(frame, text="Output folder:").grid(row=row, column=0, sticky="e", pady=6)
+    ttk.Entry(frame, textvariable=var, width=50).grid(row=row, column=1, padx=6)
+    ttk.Button(frame, text="...", width=3, command=lambda: var.set(
+        filedialog.askdirectory(initialdir=var.get()) or var.get())).grid(row=row, column=2)
+
+
 class ArcSWATWindow(Window):
-    heading = "Write Data to ArcSWAT Input Files"
-    hello = "Select the SWAT version and the weather data, then generate the files."
+    heading = "Write Weather Input Files"
+    hello = "Select the target model and the weather data, then generate the files."
 
     def __init__(self, app):
         super().__init__(app)
         f = ttk.Frame(self.body)
         f.pack(pady=30)
-        ttk.Label(f, text="SWAT Version:").grid(row=0, column=0, sticky="e", pady=6)
-        self.ver = ttk.Combobox(f, values=("2009", "2012"), width=8, state="readonly")
+        ttk.Label(f, text="Target model:").grid(row=0, column=0, sticky="e", pady=6)
+        self.ver = ttk.Combobox(f, values=TARGETS, width=14, state="readonly")
         self.ver.grid(row=0, column=1, sticky="w", padx=6)
         ttk.Label(f, text="Weather Data:").grid(row=1, column=0, sticky="e", pady=6)
-        self.var = ttk.Combobox(f, values=VARIABLES, width=8, state="readonly")
+        self.var = ttk.Combobox(f, values=VARIABLES + ("ALL",), width=8, state="readonly")
         self.var.grid(row=1, column=1, sticky="w", padx=6)
-        ttk.Label(f, text="Output folder:").grid(row=2, column=0, sticky="e", pady=6)
         self.out = tk.StringVar(value=str(app.out_dir))
-        ttk.Entry(f, textvariable=self.out, width=50).grid(row=2, column=1, padx=6)
-        ttk.Button(f, text="...", width=3, command=lambda: self.out.set(
-            filedialog.askdirectory(initialdir=self.out.get()) or self.out.get())).grid(row=2, column=2)
-        ttk.Button(f, text="Generate ArcSWAT .txt Files", style="Big.TButton",
+        _folder_row(f, 2, self.out)
+        ttk.Button(f, text="Generate Weather Input Files", style="Big.TButton",
                    command=self.run).grid(row=3, column=0, columnspan=3, pady=20)
+        ttk.Label(self.body, justify="left", foreground="#555", text=(
+            "ArcSWAT: folder <VAR> with St<VAR>.txt and <Station Name>_<VAR>.txt (as the Access tool).\n"
+            "SWAT+: folder swatplus_weather with <Station Name>.pcp/.tmp/.slr/.hmd/.wnd and pcp.cli ... wnd.cli,\n"
+            "for the SWAT+ Editor import 'SWAT+ format'. With ALL, weather-sta.cli is also written.")).pack()
 
     def run(self):
-        ver, var = self.ver.get(), self.var.get()
-        if not ver or not var:
-            messagebox.showwarning(TITLE, "Please select the SWAT Version and the Weather Data.")
+        target, var = self.ver.get(), self.var.get()
+        if not target or not var:
+            messagebox.showwarning(TITLE, "Please select the target model and the Weather Data.")
             return
-        folder = Path(self.out.get()) / var
-        if folder.exists() and not messagebox.askyesno(
-                "Attention!", f"Folder {folder} already exists!\nWould you like to continue?\n"
-                              "If so, any file inside this folder will be completely overwritten."):
+        db = self.app.db
+        variables = [v for v in VARIABLES if db.count(v)] if var == "ALL" else [var]
+        plus = target == "SWAT+"
+        folders = [Path(self.out.get()) / ("swatplus_weather" if plus else v) for v in variables]
+        existing = sorted({str(p) for p in folders if p.exists()})
+        if existing and not messagebox.askyesno(
+                "Attention!", "Folder " + ", ".join(existing) + " already exists!\nWould you like to "
+                "continue?\nIf so, files with the same names will be overwritten."):
             return
+        done = []
         try:
-            folder, n = write_arcswat(self.app.db, var, self.out.get(), ver)
+            for v, folder in zip(variables, folders):
+                self.say(f"Writing {v}...")
+                if plus:
+                    _, names = swatplus.write_observed(db, v, folder)
+                    done.append(f"{v.lower()}.cli and {len(names)} station files")
+                else:
+                    _, n = write_arcswat(db, v, self.out.get(), target.split()[-1])
+                    done.append(f"St{v}.txt and {n} station files")
+            if plus and var == "ALL":
+                swatplus.write_stations_cli(db, folders[0])
+                done.append("weather-sta.cli")
         except Exception as e:                         # noqa: BLE001
             self.say(str(e))
             messagebox.showerror("Error message!", str(e))
             return
-        self.say("Done!")
-        messagebox.showinfo("Success!", f"Done!\nFiles created:\n1 summary stations file named "
-                                        f"'St{var}' and\n{n} weather station data files.")
+        warn = swatplus.check_for_swatplus(db) if plus else []
+        self.say("Done!" + (" " + warn[0] if warn else ""))
+        messagebox.showinfo("Success!", "Done!\nFiles created:\n" + "\n".join(done) +
+                            ("\n\nWarnings:\n" + "\n".join(warn) if warn else ""))
 
 
 class WGENWindow(Window):
@@ -352,29 +387,48 @@ class WGENWindow(Window):
         super().__init__(app)
         f = ttk.Frame(self.body)
         f.pack(pady=30)
-        ttk.Label(f, text="WGEN File Name:").grid(row=0, column=0, sticky="e", pady=6)
+        ttk.Label(f, text="Target:").grid(row=0, column=0, sticky="e", pady=6)
+        self.target = ttk.Combobox(f, values=tuple(WGEN_TARGETS), width=36, state="readonly")
+        self.target.set(next(iter(WGEN_TARGETS)))
+        self.target.grid(row=0, column=1, sticky="w", padx=6)
+        self.target.bind("<<ComboboxSelected>>", self._sync)
+        ttk.Label(f, text="WGEN File Name:").grid(row=1, column=0, sticky="e", pady=6)
         self.name = tk.StringVar(value="WGEN")
-        ttk.Entry(f, textvariable=self.name, width=30).grid(row=0, column=1, sticky="w", padx=6)
-        ttk.Label(f, text="Output File Type:").grid(row=1, column=0, sticky="e", pady=6)
+        ttk.Entry(f, textvariable=self.name, width=30).grid(row=1, column=1, sticky="w", padx=6)
+        ttk.Label(f, text="Output File Type:").grid(row=2, column=0, sticky="e", pady=6)
         self.ext = ttk.Combobox(f, values=(".csv", ".xlsx", ".txt"), width=8, state="readonly")
         self.ext.set(".csv")
-        self.ext.grid(row=1, column=1, sticky="w", padx=6)
-        ttk.Label(f, text="Output folder:").grid(row=2, column=0, sticky="e", pady=6)
+        self.ext.grid(row=2, column=1, sticky="w", padx=6)
         self.out = tk.StringVar(value=str(app.out_dir))
-        ttk.Entry(f, textvariable=self.out, width=50).grid(row=2, column=1, padx=6)
-        ttk.Button(f, text="...", width=3, command=lambda: self.out.set(
-            filedialog.askdirectory(initialdir=self.out.get()) or self.out.get())).grid(row=2, column=2)
+        _folder_row(f, 3, self.out)
         ttk.Button(f, text="Calculate WGEN Data", style="Big.TButton",
-                   command=self.run).grid(row=3, column=0, columnspan=3, pady=20)
+                   command=self.run).grid(row=4, column=0, columnspan=3, pady=20)
         ttk.Label(self.body, justify="left", foreground="#555", text=(
-            "RAIN_YRS is set to 10 for all stations. RAINHHMX is estimated as the mean over years of "
-            "1/3 of the\nmaximum daily rainfall of the month. DEWPT holds the mean relative humidity "
-            "(fraction), which SWAT accepts.")).pack()
+            "RAIN_YRS (rain_yrs) is set to 10 for all stations. RAINHHMX (pcp_hhr) is estimated as the mean over\n"
+            "years of 1/3 of the maximum daily rainfall of the month. DEWPT (dew_ave) holds the mean relative\n"
+            "humidity (fraction), which SWAT and SWAT+ accept in place of dew point.")).pack()
+
+    def _sync(self, _=None):
+        mode = WGEN_TARGETS[self.target.get()]
+        if mode == "cli":
+            self.name.set("weather-wgn")
+            self.ext.set(".cli")
+            self.ext.configure(state="disabled")
+        else:
+            default = "WGEN" if mode == "swat2012" else "WGN_swatplus"
+            if self.name.get() in ("weather-wgn", "WGEN", "WGN_swatplus"):
+                self.name.set(default)
+            self.ext.configure(state="readonly" if mode == "swat2012" else "disabled")
+            self.ext.set(".csv" if mode != "swat2012" else self.ext.get().replace(".cli", ".csv"))
 
     def run(self):
-        path = Path(self.out.get()) / f"{self.name.get().strip() or 'WGEN'}{self.ext.get() or '.csv'}"
-        if path.exists() and not messagebox.askyesno(
-                "Attention!", f"File {path} already exists!\nWould you like to continue and overwrite it?"):
+        mode = WGEN_TARGETS[self.target.get()]
+        ext = ".cli" if mode == "cli" else (self.ext.get() or ".csv") if mode == "swat2012" else ".csv"
+        path = Path(self.out.get()) / f"{self.name.get().strip() or 'WGEN'}{ext}"
+        targets = ([path.with_name(f"{path.stem}_stations.csv"), path.with_name(f"{path.stem}_monthly.csv")]
+                   if mode == "two_csv" else [path])
+        if any(p.exists() for p in targets) and not messagebox.askyesno(
+                "Attention!", f"File {targets[0]} already exists!\nWould you like to continue and overwrite it?"):
             return
         db = self.app.db
         for v in VARIABLES:
@@ -384,15 +438,17 @@ class WGENWindow(Window):
         self.say("Calculating the WGEN statistics...")
         try:
             df = compute_wgen(db)
-            write_wgen(df, path)
+            files = [write_wgen(df, path)] if mode == "swat2012" else swatplus.write_wgn(df, path, mode)
         except Exception as e:                         # noqa: BLE001
             self.say(f"Error: {e}")
             messagebox.showerror("Error message!", str(e))
             return
+        warn = swatplus.check_for_swatplus(db, df) if mode != "swat2012" else []
         miss = int(df.iloc[:, 5:].isna().sum().sum())
         note = f" ({miss} values missing: not enough records for some station-months)" if miss else ""
-        self.say(f"Done! File {path.name} successfully saved{note}.")
-        messagebox.showinfo("Success!", f"Done!\nFile created: {path}")
+        self.say(f"Done! {', '.join(Path(p).name for p in files)} saved{note}.")
+        messagebox.showinfo("Success!", "Done!\nFile created: " + "\n".join(map(str, files)) +
+                            ("\n\nWarnings:\n" + "\n".join(warn) if warn else ""))
 
 
 class HelpWindow(Window):
@@ -414,8 +470,8 @@ class AboutWindow(Window):
         super().__init__(app)
         ttk.Label(self.body, justify="left", text=(
             f"{TITLE}, Python version {__version__}\n\n"
-            "Stores daily weather data for SWAT projects, writes ArcSWAT input .txt files and "
-            "calculates\nthe WGEN weather generator statistics of all stations in one run.\n\n"
+            "Stores daily weather data for SWAT and SWAT+ projects, writes the ArcSWAT and SWAT+\n"
+            "weather input files and calculates the weather generator statistics of all stations in one run.\n\n"
             "Port of the Microsoft Access tool (v0.18.03) by Arthur Hrast Essenfelder.\n"
             "Citation: Essenfelder, A. H. (2016). SWAT Weather Database: A Quick Guide.\n"
             "doi:10.13140/RG.2.1.4329.1927\n\nLicence: MIT")).pack(pady=30)

@@ -1,4 +1,4 @@
-# SWAT+ version: assessment and plan
+# SWAT+ version: assessment and design
 
 ## Does SWAT+ have an equivalent tool?
 
@@ -26,24 +26,36 @@ So SWAT+ users with their own station records still have to compute the 14 month
 
 The observed `.hmd` file in SWAT+ holds relative humidity as a fraction, which is what this tool stores.
 
-## Is a SWAT+ version worth it?
+## Status (v1.1.0, December 2026)
 
-Yes, at low cost: the database, the import rules and the statistics are unchanged, only the writers are new. The Python port is the right base, since its storage and statistics are already separate from the interface.
+Implemented in `python/swat_weather_db/swatplus.py` and the GUI:
 
-## Plan
+1. **Observed weather writer.** `<station>.pcp`, `.tmp`, `.slr`, `.hmd`, `.wnd` and `pcp.cli` … `wnd.cli`, in the layout the SWAT+ Editor writes (checked against `refdata/Osu_1hru` of `swat-model/swatplus`). `nbyr` is the number of calendar years covered (last minus first plus one), as the Editor's own SWAT2012 converter computes it: the SWAT+ reader sizes its arrays by `nbyr` (`cli_pmeas.f90`). Date gaps are filled with -99, because the reader stores values by year and day of year and leaves days that are not in the file at 0.
+2. **WGN writer.** The WGEN statistics under the SWAT+ names, as the Editor's one-CSV layout (month-major, read by position), its two-CSV layout (stations `id, name, lat, lon, elev, rain_yrs`; monthly `id, wgn_id, month, …`, read by position in table-field order) or `weather-wgn.cli` (station line, header, 12 monthly lines, read list-directed by `cli_wgnread.f90`).
+3. **`weather-sta.cli`** for users who edit the text inputs without the Editor, written with Weather Data ALL.
+4. **Interface.** A target choice in the "Weather Input Files" window (ArcSWAT 2012, ArcSWAT 2009, SWAT+) and in the "WGEN Statistics" window (SWAT 2012 table, Editor one CSV, Editor two CSVs, `weather-wgn.cli`).
 
-1. **SWAT+ observed weather writer** (`swatplus.py`). For each variable, write `<name>.pcp`, `.tmp`, `.slr`, `.hmd`, `.wnd`: line 1 a title, line 2 the header `nbyr tstep lat lon elev`, line 3 the values (nbyr = number of calendar years covered, tstep = 0 for daily), then `year jday value` lines (`year jday max min` for temperature). Write the entry files `pcp.cli` … `wnd.cli` (title, header `filename`, one file per line, sorted alphabetically). Fill date gaps with -99, because SWAT+ reads by year and Julian day and a missing day must be explicit. Check the exact field widths against an Editor-written example before release.
-2. **SWAT+ WGN writer.** Reuse `compute_wgen` and rename the columns as in the table above. Offer both Editor layouts: one CSV (`name, lat, lon, elev, rain_yrs, tmp_max_ave1 …`) and two CSVs (stations plus monthly rows). Optionally write `weather-wgn.cli` directly for users who edit text inputs without the Editor.
-3. **SWAT2012-format export for the Editor.** The existing ArcSWAT 2012 writer already produces this layout. Add the option to name the entry files as the Editor expects (`pcp.txt`, `tmp.txt`, `solar.txt`, `rh.txt`, `wind.txt` instead of `StPCP.txt` …).
-4. **Interface.** Add a "Target model" choice (ArcSWAT 2009, ArcSWAT 2012, SWAT+) to the "Write input files" and "WGEN Statistics" windows. Nothing else changes.
-5. **Improvements that matter more for SWAT+** (optional, each one switchable so that the Access results stay reproducible):
-   - `pcp_hhr` from sub-daily rain when the station has it; the 1/3-of-daily-maximum estimate otherwise, and `rain_yrs` set to the number of years actually used;
-   - `dew_ave` as dew point in °C when temperature and relative humidity are both available (Magnus formula), since the SWAT+ range for `dew_ave` (-50 to 25) suggests °C is the expected unit;
-   - `wet_dry` with the conventional denominator (dry days preceding), with the Access definition kept as the default for reproducibility;
-   - a minimum record length warning (for example fewer than 10 years per station-month).
-6. **Tests.** Round trip: write SWAT+ files and the WGN CSV from the example data, import them into a fresh SWAT+ Editor project, and run a one-year simulation. Unit tests for date-gap filling, Julian days in leap years and the column mapping.
+Dropped: a separate "SWAT2012 format for the Editor" writer. The Editor also imports SWAT2012-format folders (entry files `pcp.txt`, `tmp.txt`, `slr.txt` or `solar.txt`, `hmd.txt` or `rh.txt`, `wnd.txt` or `wind.txt`, header `ID,NAME,LAT,LONG,ELEVATION`, consecutive days), but the native SWAT+ format is more direct and keeps the -99 gap filling under this tool's control, so offering both would only add a choice without benefit.
+
+### Points settled from the SWAT+ source rather than the documentation
+
+- `pcp_ave` is the mean monthly total (mm): `cli_initwgn.f90` divides it by `pcp_days` to get the mean rain per wet day and by the days in the month for the mean daily rain. The `refdata/Osu_1hru/weather-wgn.cli` example has values that look like daily means (0.92 mm in January with 9.2 wet days); this disagrees with the code and is worth reporting to the SWAT+ developers, but the tool follows the code.
+- `dew_ave` is read as relative humidity when all 12 values lie in [0, 1] (`idewpt` in `cli_initwgn.f90`).
+- `rain_yrs` below 1 is reset to 10 by SWAT+, the same default this tool writes.
+
+## Optional improvements (not implemented)
+
+Each would be switchable so that results stay reproducible with the Access version:
+
+- `pcp_hhr` from sub-daily rain when the station has it, the 1/3-of-daily-maximum estimate otherwise, and `rain_yrs` set to the number of years actually used;
+- `dew_ave` as dew point in °C from temperature and relative humidity (Magnus formula);
+- `wet_dry` with the conventional denominator (dry days preceding a day on record);
+- a minimum record length warning (for example fewer than 10 years per station-month);
+- sub-daily (hourly) precipitation files (`tstep` > 0).
 
 ## Sources
 
 - SWAT+ Editor documentation, Weather Stations and Weather Generator pages: https://swat-model.github.io/swatplus-editor-documentation/edit-inputs/weather/ and https://swat-model.github.io/swatplus-editor-documentation/edit-inputs/wgn/
 - SWAT+ input documentation, `weather-wgn.cli` and the climate data files: https://swatplus.gitbook.io/io-docs/introduction-1/climate/weather-wgn.cli and the `pcp.cli`, `tmp.cli`, `hmd.cli`, `slr.cli`, `wnd.cli` pages in the same section
+- SWAT+ model source (`src/cli_pmeas.f90`, `src/cli_wgnread.f90`, `src/cli_initwgn.f90`) and reference data (`refdata/Osu_1hru`): https://github.com/swat-model/swatplus
+- SWAT+ Editor source (`src/api/actions/import_weather.py`, `src/api/fileio/base.py`): https://github.com/swat-model/swatplus-editor

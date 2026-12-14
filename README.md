@@ -1,8 +1,20 @@
 # SWAT Weather Database
 
-A tool to store daily weather data for SWAT projects, write the ArcSWAT input `.txt` weather files and compute the SWAT weather generator (WGEN) statistics of many stations in one run.
+A tool to store daily weather data for SWAT and SWAT+ projects, write the weather input files and compute the weather generator statistics (WGEN in SWAT, WGN in SWAT+) of many stations in one run.
 
-The repository holds the original Microsoft Access tool (release v0.18.03, 2018), the source extracted from it, and a Python version with the same windows and the same calculations that runs on Windows, macOS and Linux.
+The repository holds the original Microsoft Access tool (release v0.18.03, 2018), the source extracted from it, and a Python version with the same windows and the same calculations that runs on Windows, macOS and Linux and also writes SWAT+ inputs.
+
+## Which version to use
+
+| Your model | Use | Output |
+|---|---|---|
+| SWAT+ (with the SWAT+ Editor) | Python version, target **SWAT+** | Observed weather in SWAT+ format (`<station>.pcp` … `.wnd` and `pcp.cli` … `wnd.cli`), and WGN statistics as the Editor's one-CSV or two-CSV import files |
+| SWAT+ (editing the text inputs directly) | Python version, target **SWAT+**, Weather Data **ALL**, and WGN target `weather-wgn.cli` | As above, plus `weather-sta.cli` and `weather-wgn.cli` |
+| SWAT 2012 / ArcSWAT | Python version, target **ArcSWAT 2012** | `St<VAR>.txt` and station `.txt` files, WGEN table for the `userwgn` database |
+| SWAT 2009 / ArcSWAT 2009 | Python version, target **ArcSWAT 2009** | As above, in the 2009 layout |
+| Windows with Microsoft Access, reproducing earlier work | Access tool in `access/` | ArcSWAT files and WGEN table, as in the original releases |
+
+The Python version reproduces the WGEN statistics of the Access tool exactly (see the tests) and writes the ArcSWAT files in the same layout, so the Access tool is only needed if you prefer to keep working in Access.
 
 ## Contents
 
@@ -11,7 +23,8 @@ The repository holds the original Microsoft Access tool (release v0.18.03, 2018)
 | `access/` | Original Access tool v0.18.03: `WeatherDatabase.accdb` (interface), `Tables/WeatherDatabase_be.accdb` (data), `Documentation/` (Quick Guide, version history), `ExInputs/` (example data for two stations, 1979-2010) |
 | `access/src/` | VBA modules and forms (`vba/`) and the SQL of all 59 queries (`queries.sql`) extracted from `WeatherDatabase.accdb`, for reading the logic without Access |
 | `python/` | Python version (`swat_weather_db` package) and its tests |
-| `docs/SWATPLUS_PLAN.md` | Whether SWAT+ needs a similar tool, and a plan for a SWAT+ version |
+| `docs/SWATPLUS_PLAN.md` | Why SWAT+ needs this tool, the SWAT+ formats and the design of the SWAT+ writers |
+| `docs/SWATPLUS_TEST_PLAN.md` | How the SWAT+ outputs are and will be tested |
 
 ## Python version
 
@@ -30,8 +43,8 @@ The windows follow the Access tool:
 - **Home**: open or create a weather database, then go to the other windows.
 - **Manage Stations Database**: import new stations or update existing ones from `.csv`/`.txt`, export to `.csv`/`.xlsx`, delete all.
 - **Manage Weather Database**: for HMD, PCP, SLR, TMP or WND, view all records or one station, import, update, export, delete all.
-- **ArcSWAT Input .txt Weather Files**: write `St<VAR>.txt` and one `<Station Name>_<VAR>.txt` per station in the SWAT 2009 or 2012 layout.
-- **SWAT WGEN Statistics**: compute the WGEN table of all stations and save it as `.csv`, `.txt` or `.xlsx`.
+- **Weather Input Files (ArcSWAT / SWAT+)**: for one variable or ALL, write the ArcSWAT 2009 or 2012 files (`St<VAR>.txt` and one `<Station Name>_<VAR>.txt` per station, in a `<VAR>` folder) or the SWAT+ files (in a `swatplus_weather` folder).
+- **SWAT WGEN Statistics**: compute the statistics of all stations and save them as the SWAT 2012 WGEN table (`.csv`, `.txt`, `.xlsx`), the SWAT+ Editor one-CSV or two-CSV import files, or `weather-wgn.cli`.
 - **Help** and **About**.
 
 ### Input data
@@ -49,6 +62,14 @@ Same as the Access tool (see the Quick Guide in `access/Documentation/`):
 - WGEN values are written at full precision. The Access text export truncated them to two decimals.
 - The WGEN statistics are otherwise the same: the test suite reproduces the WGEN table that the Access tool wrote for the example data, value for value.
 
+## SWAT+ outputs
+
+- **Observed weather.** One file per station and variable named after the station (`<Station Name>.pcp`, `.tmp`, `.slr`, `.hmd`, `.wnd`; characters other than letters, digits, `_` and `.` become `_`), and the entry files `pcp.cli` … `wnd.cli`. Import them in the SWAT+ Editor with *Weather Stations > Import > SWAT+ format*. Missing days are written as `-99`, because SWAT+ reads by year and day of year and would otherwise take a day that is not in the file as 0.
+- **Weather generator.** In the Editor, *Weather Generator > Import from One CSV File* (`WGN_swatplus.csv`) or *Import from Two CSV Files* (`WGN_swatplus_stations.csv`, `WGN_swatplus_monthly.csv`). Import the weather generator first, then the observed weather.
+- **Variable names.** The SWAT 2012 statistics are written under the SWAT+ names: `TMPMX` → `tmp_max_ave`, `TMPSTDMX` → `tmp_max_sd`, `PCPMM` → `pcp_ave` (mean monthly total, as the SWAT+ code uses it), `PR_W1_` → `wet_dry`, `PR_W2_` → `wet_wet`, `PCPD` → `pcp_days`, `RAINHHMX` → `pcp_hhr`, `SOLARAV` → `slr_ave`, `DEWPT` → `dew_ave`, `WNDAV` → `wnd_ave`, `RAIN_YRS` → `rain_yrs`.
+- **Relative humidity.** Store `HMD` as a fraction (0-1). SWAT+ reads `dew_ave` as relative humidity only when all 12 monthly values lie between 0 and 1, and as dew point otherwise. The tool warns when `HMD` holds values above 1.
+- The Editor reads empty WGN values as 0: the tool warns when a statistic could not be computed for a station-month.
+
 ## WGEN statistics
 
 Computed per station and calendar month, excluding `-99` values, as in the Access queries:
@@ -60,11 +81,28 @@ Computed per station and calendar month, excluding `-99` values, as in the Acces
 - `SOLARAV`, `WNDAV`: mean daily solar radiation and wind speed. `DEWPT`: mean relative humidity (fraction), which SWAT accepts in place of dew point.
 - A weather table with no data at all gives zeros for its statistics, with a warning.
 
-## Citation
+## How to cite
 
-Essenfelder, A. H. (2016). SWAT Weather Database: A Quick Guide. doi:10.13140/RG.2.1.4329.1927
+If you use the SWAT Weather Database in published work, please cite the Quick Guide:
 
-Essenfelder, A. H. (2017). SWAT Weather Database Tool: a support system for the long-term analysis of climate scenarios with SWAT. 2017 International SWAT Conference, Warsaw, Poland. https://swat.tamu.edu/media/115723/e1-2-essenfelder.pdf
+> Essenfelder, A. H. (2016). *SWAT Weather Database: A Quick Guide* (Version v.0.16.07). Technical Report, Lecce, Italy, 14 p. https://doi.org/10.13140/RG.2.1.4329.1927
+
+```bibtex
+@techreport{Essenfelder2016SWATWeatherDatabase,
+  author      = {Essenfelder, Arthur H.},
+  title       = {{SWAT Weather Database}: A Quick Guide},
+  institution = {Technical Report},
+  address     = {Lecce, Italy},
+  year        = {2016},
+  month       = jul,
+  note        = {Version v.0.16.07, 14 p.},
+  doi         = {10.13140/RG.2.1.4329.1927}
+}
+```
+
+The tool was also presented at the 2017 International SWAT Conference:
+
+> Essenfelder, A. H. (2017). SWAT Weather Database Tool: a support system for the long-term analysis of climate scenarios with SWAT. 2017 International SWAT Conference, 28-30 June 2017, Warsaw, Poland. https://swat.tamu.edu/media/115723/e1-2-essenfelder.pdf
 
 ## Licence
 
