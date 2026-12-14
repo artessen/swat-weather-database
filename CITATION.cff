@@ -2,7 +2,15 @@ cff-version: 1.2.0
 message: "Please cite the Quick Guide (preferred-citation) for the method and this software entry for the code version you used."
 type: software
 title: "SWAT Weather Database"
-version: "1.1.0"
+version: "v1.1.0"
+doi: "10.5281/zenodo.25184936"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25184936"
+    description: "Version DOI of v1.1.0"
+  - type: doi
+    value: "10.5281/zenodo.25184935"
+    description: "Concept DOI, resolves to the latest release"
 date-released: "2026-12-14"
 url: "https://github.com/artessen/swat-weather-database"
 repository-code: "https://github.com/artessen/swat-weather-database"

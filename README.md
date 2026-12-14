@@ -1,5 +1,7 @@
 # SWAT Weather Database
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25184936.svg)](https://doi.org/10.5281/zenodo.25184936)
+
 A tool to store daily weather data for SWAT and SWAT+ projects, write the weather input files and compute the weather generator statistics (WGEN in SWAT, WGN in SWAT+) of many stations in one run.
 
 The repository holds the original Microsoft Access tool (release v0.18.03, 2018), the source extracted from it, and a Python version with the same windows and the same calculations that runs on Windows, macOS and Linux and also writes SWAT+ inputs.
@@ -103,9 +105,9 @@ Please cite the Quick Guide for the method and the tool, and the software releas
 
 **Code version (software):**
 
-> Hrast Essenfelder, A. (2026). *SWAT Weather Database* (Version 1.1.0) [Computer software]. GitHub. https://github.com/artessen/swat-weather-database
+> Hrast Essenfelder, A. (2026). *SWAT Weather Database* (Version v1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25184936
 
-Replace the version with the release you used (see `CITATION.cff`).
+Each release has its own DOI on Zenodo: cite the one of the release you used. The concept DOI https://doi.org/10.5281/zenodo.25184935 always resolves to the latest release.
 
 ```bibtex
 @techreport{Essenfelder2016SWATWeatherDatabase,
@@ -120,11 +122,13 @@ Replace the version with the release you used (see `CITATION.cff`).
 }
 
 @software{HrastEssenfelder2026SWATWeatherDatabase,
-  author  = {Hrast Essenfelder, Arthur},
-  title   = {{SWAT Weather Database}},
-  version = {1.1.0},
-  year    = {2026},
-  url     = {https://github.com/artessen/swat-weather-database}
+  author    = {Hrast Essenfelder, Arthur},
+  title     = {{SWAT Weather Database}},
+  version   = {v1.1.0},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25184936},
+  url       = {https://github.com/artessen/swat-weather-database}
 }
 ```
 
