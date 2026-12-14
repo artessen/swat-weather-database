@@ -95,6 +95,19 @@ Computed per station and calendar month, excluding `-99` values, as in the Acces
 - `SOLARAV`, `WNDAV`: mean daily solar radiation and wind speed. `DEWPT`: mean relative humidity (fraction), which SWAT accepts in place of dew point.
 - A weather table with no data at all gives zeros for its statistics, with a warning.
 
+## Future developments
+
+- **SWAT+ Editor import test.** Import the SWAT+ observed files and the WGN one-CSV and two-CSV files into the SWAT+ Editor and check stations, links and values (level 3 of `docs/SWATPLUS_TEST_PLAN.md`). The Editor is released for Windows only, so this needs a Windows machine.
+- **Remaining SWAT+ model tests.** Compare the Editor path with the `weather-wgn.cli` text-input path, and run the edge cases: relative humidity stored in percent, a station with one variable missing, a short record, and station names with spaces or hyphens (level 4, steps 3 and 4, of the test plan).
+- **`pcp_hhr` / `RAINHHMX` from sub-daily rain** when a station has it, keeping the 1/3-of-daily-maximum estimate otherwise, with `rain_yrs` / `RAIN_YRS` set to the number of years actually used.
+- **`dew_ave` / `DEWPT` as dew point** in °C from temperature and relative humidity (Magnus formula), as an option beside the relative humidity fraction.
+- **Conventional `wet_dry` / `PR_W1`** with the dry days preceding a day on record as denominator, as an option beside the Access definition.
+- **Minimum record length warning**, for example fewer than 10 years per station and month.
+- **Sub-daily (hourly) precipitation files** for SWAT+ (`tstep` > 0).
+- **Next release** to carry the README screenshots and the interface fixes made after v1.1.0.
+
+Optional changes to the statistics would be switchable, so that results stay reproducible with the Access version.
+
 ## How to cite
 
 Please cite the Quick Guide for the method and the tool, and the software release for the exact code version you used.
