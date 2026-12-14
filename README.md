@@ -1,4 +1,4 @@
-# SWAT Weather Database
+# SWAT Weather Database Tool
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25184936.svg)](https://doi.org/10.5281/zenodo.25184936)
 
