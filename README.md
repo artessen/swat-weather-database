@@ -69,6 +69,7 @@ Same as the Access tool (see the Quick Guide in `access/Documentation/`):
 - **Variable names.** The SWAT 2012 statistics are written under the SWAT+ names: `TMPMX` → `tmp_max_ave`, `TMPSTDMX` → `tmp_max_sd`, `PCPMM` → `pcp_ave` (mean monthly total, as the SWAT+ code uses it), `PR_W1_` → `wet_dry`, `PR_W2_` → `wet_wet`, `PCPD` → `pcp_days`, `RAINHHMX` → `pcp_hhr`, `SOLARAV` → `slr_ave`, `DEWPT` → `dew_ave`, `WNDAV` → `wnd_ave`, `RAIN_YRS` → `rain_yrs`.
 - **Relative humidity.** Store `HMD` as a fraction (0-1). SWAT+ reads `dew_ave` as relative humidity only when all 12 monthly values lie between 0 and 1, and as dew point otherwise. The tool warns when `HMD` holds values above 1.
 - The Editor reads empty WGN values as 0: the tool warns when a statistic could not be computed for a station-month.
+- **Tested with SWAT+ 62.0.1:** run on the tool's files, SWAT+ reproduces every observed day and generates the days at -99, and the weather generated from the tool's WGN statistics matches the observed monthly means (see `docs/test_runs/`). Generated wind speed is about 10 % below `wnd_ave` in SWAT+ itself (its wind generator has a mean of 0.8975 × `wnd_ave`). Import into the SWAT+ Editor is still to be tested (Windows only).
 
 ## WGEN statistics
 

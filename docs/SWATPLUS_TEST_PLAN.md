@@ -20,7 +20,9 @@ The SWAT+ WGN values are the SWAT 2012 WGEN statistics under new names, so they 
 | `weather-wgn.cli` | station line `name lat lon elev rain_yrs`, then header and 12 lines of 14 values | `cli_wgnread.f90` |
 | `weather-sta.cli` | one row per station linking WGN and the five observed files, `null` for `wnd_dir` and `atmo_dep` | `cli_staread.f90` |
 
-## Level 3: import into the SWAT+ Editor (manual, to do)
+## Level 3: import into the SWAT+ Editor (manual, to do on Windows)
+
+The Editor is released for Windows only (v4.1.0), so this level needs a Windows machine.
 
 Set-up: a small SWAT+ project (for example the Editor's Ames or Osu reference project, or a QSWAT+ project on any small watershed), and the example data of `access/ExInputs/` loaded in a new weather database.
 
@@ -31,7 +33,9 @@ Set-up: a small SWAT+ project (for example the Editor's Ames or Osu reference pr
 
 Pass criteria: no import error or warning, station count and coordinates right, every spot-checked value within 1e-5.
 
-## Level 4: SWAT+ model run (manual, to do)
+## Level 4: SWAT+ model run (scripted, done for SWAT+ 62.0.1)
+
+Run with `python tests/run_swatplus_model_test.py <swatplus executable> <refdata/Osu_1hru folder> <work dir>`. Steps 1 and 2 below pass: see `docs/test_runs/2026-12-14_swatplus-62.0.1_Osu_1hru.md`. Step 2 showed that SWAT+ generates wind speed about 10 % below `wnd_ave` (a property of its wind generator), so the wind criterion is to be read against Γ(1.3) × `wnd_ave`. Steps 3 and 4 remain to do.
 
 1. Run SWAT+ for 1979-2010 with the observed weather. Compare basin daily precipitation and maximum and minimum temperature in the daily basin water-balance and weather output with the input series of the station that serves the basin: they must match on every day, and the days set to -99 must be generated values, not 0.
 2. Run SWAT+ with weather generated from the WGN statistics only (observed files removed from `weather-sta.cli`, set to `sim`) for 30 years. Compare the simulated monthly means of precipitation, wet days, maximum and minimum temperature, solar radiation and wind speed with the observed monthly means. Expected: monthly precipitation totals within about 10 %, temperatures within about 0.5 °C, wet-day counts within about 1 day. The weather generator is stochastic, so larger deviations in single months are not a failure; a systematic bias across months is.
