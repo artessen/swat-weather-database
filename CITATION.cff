@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the Quick Guide below."
+title: "SWAT Weather Database"
+authors:
+  - family-names: "Hrast Essenfelder"
+    given-names: "Arthur"
+license: MIT
+preferred-citation:
+  type: manual
+  title: "SWAT Weather Database: A Quick Guide"
+  authors:
+    - family-names: "Essenfelder"
+      given-names: "Arthur H."
+  year: 2016
+  doi: "10.13140/RG.2.1.4329.1927"

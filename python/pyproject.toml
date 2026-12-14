@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "swat-weather-db"
+version = "1.0.0"
+description = "SWAT Weather Database: store daily weather data, write ArcSWAT input files and compute SWAT WGEN statistics (Python port of the MS Access tool)"
+license = {text = "MIT"}
+authors = [{name = "Arthur Hrast Essenfelder"}]
+requires-python = ">=3.9"
+dependencies = ["pandas>=1.3", "numpy"]
+
+[project.optional-dependencies]
+xlsx = ["openpyxl"]
+test = ["pytest"]
+
+[project.gui-scripts]
+swat-weather-db = "swat_weather_db.gui:main"
+
+[tool.setuptools]
+packages = ["swat_weather_db"]
