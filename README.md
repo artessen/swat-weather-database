@@ -83,9 +83,17 @@ Computed per station and calendar month, excluding `-99` values, as in the Acces
 
 ## How to cite
 
-If you use the SWAT Weather Database in published work, please cite the Quick Guide:
+Please cite the Quick Guide for the method and the tool, and the software release for the exact code version you used.
+
+**Method and tool (report):**
 
 > Essenfelder, A. H. (2016). *SWAT Weather Database: A Quick Guide* (Version v.0.16.07). Technical Report, Lecce, Italy, 14 p. https://doi.org/10.13140/RG.2.1.4329.1927
+
+**Code version (software):**
+
+> Hrast Essenfelder, A. (2026). *SWAT Weather Database* (Version 1.1.0) [Computer software]. GitHub. https://github.com/artessen/swat-weather-database
+
+Replace the version with the release you used (see `CITATION.cff`).
 
 ```bibtex
 @techreport{Essenfelder2016SWATWeatherDatabase,
@@ -97,6 +105,14 @@ If you use the SWAT Weather Database in published work, please cite the Quick Gu
   month       = jul,
   note        = {Version v.0.16.07, 14 p.},
   doi         = {10.13140/RG.2.1.4329.1927}
+}
+
+@software{HrastEssenfelder2026SWATWeatherDatabase,
+  author  = {Hrast Essenfelder, Arthur},
+  title   = {{SWAT Weather Database}},
+  version = {1.1.0},
+  year    = {2026},
+  url     = {https://github.com/artessen/swat-weather-database}
 }
 ```
 
