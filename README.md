@@ -20,11 +20,15 @@ The Python version reproduces the WGEN statistics of the Access tool exactly (se
 
 | Path | Contents |
 |---|---|
-| `access/` | Original Access tool v0.18.03: `WeatherDatabase.accdb` (interface), `Tables/WeatherDatabase_be.accdb` (data), `Documentation/` (Quick Guide, version history), `ExInputs/` (example data for two stations, 1979-2010) |
+| `access/` | Original Access tool v0.18.03 (Home window below): `WeatherDatabase.accdb` (interface), `Tables/WeatherDatabase_be.accdb` (data), `Documentation/` (Quick Guide, version history), `ExInputs/` (example data for two stations, 1979-2010) |
 | `access/src/` | VBA modules and forms (`vba/`) and the SQL of all 59 queries (`queries.sql`) extracted from `WeatherDatabase.accdb`, for reading the logic without Access |
 | `python/` | Python version (`swat_weather_db` package) and its tests |
+| `docs/img/` | Screenshots of the Python and Access interfaces |
 | `docs/SWATPLUS_PLAN.md` | Why SWAT+ needs this tool, the SWAT+ formats and the design of the SWAT+ writers |
 | `docs/SWATPLUS_TEST_PLAN.md` | How the SWAT+ outputs are and will be tested |
+
+<p align="center"><img src="docs/img/access_home.png" alt="Home window of the original Access tool" width="420"></p>
+<p align="center"><em>The original Access tool (from the Quick Guide).</em></p>
 
 ## Python version
 
@@ -39,6 +43,13 @@ swat-weather-db
 or without installing: `python -m swat_weather_db [database.sqlite]` from the `python/` folder.
 
 The windows follow the Access tool:
+
+| Home | Manage Weather Database |
+|---|---|
+| ![Home window](docs/img/home.png) | ![Manage Weather Database window](docs/img/weather.png) |
+| **Weather Input Files (target SWAT+)** | **WGEN Statistics (target SWAT+ Editor)** |
+| ![Weather Input Files window](docs/img/input_files.png) | ![WGEN Statistics window](docs/img/wgen.png) |
+
 
 - **Home**: open or create a weather database, then go to the other windows.
 - **Manage Stations Database**: import new stations or update existing ones from `.csv`/`.txt`, export to `.csv`/`.xlsx`, delete all.

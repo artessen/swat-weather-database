@@ -5,6 +5,7 @@ Files, SWAT WGEN Statistics, Help and About. Every window has the header buttons
 (About, Home, Close), a body and a footer message line, as in the original.
 """
 import tkinter as tk
+import tkinter.font as tkfont
 import webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -33,6 +34,12 @@ DOCS = {
 }
 
 
+def _short(path):
+    """Path for display, with the home folder shown as ~."""
+    p, home = Path(path).resolve(), Path.home()
+    return "~/" + str(p.relative_to(home)) if p.is_relative_to(home) else str(p)
+
+
 class App(tk.Tk):
     def __init__(self, db_path=None):
         super().__init__()
@@ -41,8 +48,20 @@ class App(tk.Tk):
         self.db = None
         self.frame = None
         style = ttk.Style(self)
-        style.configure("Big.TButton", padding=10, font=("TkDefaultFont", 11))
-        style.configure("Title.TLabel", font=("TkDefaultFont", 16, "bold"))
+        if "clam" in style.theme_names():
+            style.theme_use("clam")
+        base = tkfont.nametofont("TkDefaultFont")
+        size = base.cget("size")                 # negative = pixels, positive = points
+
+        def grow(n):
+            return size + n if size > 0 else size - n
+        big = base.copy()
+        big.configure(size=grow(1))
+        title = base.copy()
+        title.configure(size=grow(6), weight="bold")
+        self._fonts = (big, title)          # keep references alive
+        style.configure("Big.TButton", padding=10, font=big)
+        style.configure("Title.TLabel", font=title)
         if db_path:
             self.open_db(db_path)
         self.show(HomeWindow)
@@ -114,7 +133,7 @@ class HomeWindow(Window):
         super().__init__(app)
         db = ttk.LabelFrame(self.body, text="Weather database (SQLite)", padding=6)
         db.pack(fill="x", pady=4)
-        self.path = tk.StringVar(value=str(app.db.path) if app.db else "(none)")
+        self.path = tk.StringVar(value=_short(app.db.path) if app.db else "(none)")
         ttk.Label(db, textvariable=self.path).pack(side="left", fill="x", expand=True)
         ttk.Button(db, text="New...", command=self.new_db).pack(side="right", padx=2)
         ttk.Button(db, text="Open...", command=self.open_db).pack(side="right", padx=2)
@@ -126,9 +145,9 @@ class HomeWindow(Window):
                    ("SWAT WGEN Statistics", WGENWindow),
                    ("Help", HelpWindow))
         for k, (txt, cls) in enumerate(buttons):
-            ttk.Button(grid, text=txt, style="Big.TButton", width=34,
+            ttk.Button(grid, text=txt, style="Big.TButton", width=40,
                        command=lambda c=cls: app.show(c)).grid(row=k, column=0, pady=4)
-        ttk.Button(grid, text="Exit", style="Big.TButton", width=34,
+        ttk.Button(grid, text="Exit", style="Big.TButton", width=40,
                    command=app.destroy).grid(row=len(buttons), column=0, pady=(14, 4))
         self.refresh()
 
@@ -142,7 +161,7 @@ class HomeWindow(Window):
                                        filetypes=[("SQLite database", "*.sqlite *.db"), ("All", "*")])
         if p:
             self.app.open_db(p)
-            self.path.set(p)
+            self.path.set(_short(p))
             self.refresh()
 
     def new_db(self):
@@ -151,7 +170,7 @@ class HomeWindow(Window):
                                          filetypes=[("SQLite database", "*.sqlite")])
         if p:
             self.app.open_db(p)
-            self.path.set(p)
+            self.path.set(_short(p))
             self.refresh()
 
 
@@ -166,7 +185,8 @@ class TableView(ttk.Frame):
             tv.heading(c, text=c)
             tv.column(c, width=110, anchor="w")
         for row in df.head(max_rows).itertuples(index=False):
-            tv.insert("", "end", values=[x.strftime("%m/%d/%Y") if hasattr(x, "strftime") else x for x in row])
+            tv.insert("", "end", values=[x.strftime("%m/%d/%Y") if hasattr(x, "strftime")
+                                         else "" if x is None or x != x else x for x in row])
         ys = ttk.Scrollbar(self, orient="vertical", command=tv.yview)
         xs = ttk.Scrollbar(self, orient="horizontal", command=tv.xview)
         tv.configure(yscrollcommand=ys.set, xscrollcommand=xs.set)
